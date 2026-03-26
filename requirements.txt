@@ -1,0 +1,7 @@
+gradio
+tensorflow
+pandas
+numpy
+opencv-python
+ultralytics 
+langchain

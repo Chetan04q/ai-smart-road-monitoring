@@ -1,0 +1,24 @@
+cat > .gitignore << 'EOF'
+venv/
+venv310/
+.venv/
+*.pt
+*.h5
+*.dylib
+*.so
+*.dylib
+__pycache__/
+*.pyc
+*.pyo
+dataset/
+Dataset/
+runs/
+.env
+.DS_Store
+*.mp4
+*.zip
+*.tar
+node_modules/
+hacksgon-main/
+react-frontend/
+EOF

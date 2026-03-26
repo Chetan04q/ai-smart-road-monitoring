@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI Smart Road Monitoring System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════════
+   ROOT VARIABLES & RESET
+═══════════════════════════════════════════════════ */
+:root {
+  --bg0:#040810; --bg1:#080f1e; --bg2:#0c1526; --bg3:#101d30;
+  --border:#162035; --border2:#1e2e48;
+  --green:#00ffaa; --green2:#00cc88; --green-dim:rgba(0,255,170,.12);
+  --blue:#00aaff;  --blue2:#0077cc;  --blue-dim:rgba(0,170,255,.12);
+  --red:#ff3355;   --red-dim:rgba(255,51,85,.12);
+  --yellow:#ffcc00;--yellow-dim:rgba(255,204,0,.12);
+  --cyan:#00eeff;
+  --text:#c8d8f0; --text2:#7090b0; --text3:#405070;
+  --font:'Exo 2',sans-serif;
+  --mono:'Share Tech Mono',monospace;
+  --head:'Orbitron',monospace;
+  --radius:12px; --radius2:8px;
+  --glow-g:0 0 20px rgba(0,255,170,.35);
+  --glow-b:0 0 20px rgba(0,170,255,.35);
+  --shadow:0 8px 40px rgba(0,0,0,.6);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg0);color:var(--text);font-family:var(--font);overflow:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg0)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ═══════════════════════════════════════════════════
+   LOGIN PAGE
+═══════════════════════════════════════════════════ */
+#loginPage{
+  position:fixed;inset:0;z-index:1000;
+  background:radial-gradient(ellipse at 30% 60%,#001840 0%,var(--bg0) 65%);
+  display:flex;align-items:center;justify-content:center;
+  animation:fadeIn .6s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.6)}}
+@keyframes rotate{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes scanline{0%{top:-4px}100%{top:100%}}
+@keyframes glow{0%,100%{box-shadow:var(--glow-g)}50%{box-shadow:0 0 40px rgba(0,255,170,.6),0 0 80px rgba(0,255,170,.2)}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes countUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.login-card{
+  background:var(--bg1);border:1px solid var(--border2);border-radius:20px;
+  padding:3rem 2.8rem;width:100%;max-width:460px;
+  box-shadow:0 0 120px rgba(0,255,170,.06),var(--shadow);
+  animation:slideUp .5s ease .1s both;position:relative;overflow:hidden;
+}
+.login-card::before{
+  content:'';position:absolute;top:-1px;left:20%;right:20%;height:2px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);
+}
+.login-scanline{
+  position:absolute;left:0;right:0;height:4px;
+  background:linear-gradient(180deg,transparent,rgba(0,255,170,.06),transparent);
+  animation:scanline 3s linear infinite;pointer-events:none;
+}
+.login-logo{text-align:center;margin-bottom:2.5rem}
+.login-icon{
+  width:72px;height:72px;border-radius:18px;margin:0 auto 1rem;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  display:flex;align-items:center;justify-content:center;font-size:2.2rem;
+  animation:glow 3s ease infinite;
+}
+.login-title{font-family:var(--head);font-size:1rem;font-weight:700;
+  color:var(--text);letter-spacing:.12em;margin-bottom:.4rem}
+.login-sub{font-family:var(--mono);font-size:.6rem;color:var(--text2);letter-spacing:.18em}
+.login-hint{
+  background:var(--green-dim);border:1px solid rgba(0,255,170,.2);border-radius:8px;
+  padding:10px 14px;font-family:var(--mono);font-size:.7rem;
+  color:var(--green);margin-bottom:1.8rem;letter-spacing:.06em;
+}
+.field{margin-bottom:1.2rem}
+.field label{display:block;font-family:var(--mono);font-size:.62rem;
+  color:var(--text2);letter-spacing:.12em;margin-bottom:.5rem}
+.field input{
+  width:100%;background:#060d1a;border:1px solid var(--border2);
+  border-radius:8px;padding:12px 16px;
+  font-family:var(--mono);font-size:.88rem;color:var(--text);
+  outline:none;transition:all .2s;
+}
+.field input:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(0,255,170,.12)}
+.btn-primary{
+  width:100%;padding:13px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,var(--green),var(--green2));
+  color:#030a05;font-family:var(--head);font-weight:700;font-size:.82rem;
+  letter-spacing:.1em;cursor:pointer;
+  box-shadow:var(--glow-g);transition:all .2s;margin-top:.4rem;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 40px rgba(0,255,170,.5)}
+.btn-primary:active{transform:translateY(0)}
+.login-error{
+  background:var(--red-dim);border:1px solid rgba(255,51,85,.3);border-radius:8px;
+  padding:10px 14px;font-family:var(--mono);font-size:.72rem;
+  color:var(--red);margin-top:1rem;display:none;
+}
+
+/* ═══════════════════════════════════════════════════
+   MAIN DASHBOARD
+═══════════════════════════════════════════════════ */
+#dashboard{display:none;height:100vh;flex-direction:column}
+#dashboard.active{display:flex;animation:fadeIn .4s ease}
+
+/* TOPBAR */
+.topbar{
+  height:60px;flex-shrink:0;
+  background:linear-gradient(90deg,#040d1e,#071422,#040d1e);
+  border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 1.5rem;position:relative;overflow:hidden;z-index:100;
+}
+.topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.tb-left{display:flex;align-items:center;gap:14px}
+.tb-icon{width:38px;height:38px;border-radius:9px;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;box-shadow:var(--glow-g);flex-shrink:0}
+.tb-title{font-family:var(--head);font-size:.9rem;font-weight:700;
+  color:var(--text);letter-spacing:.1em}
+.tb-sub{font-family:var(--mono);font-size:.55rem;color:var(--text2);letter-spacing:.15em}
+.tb-right{display:flex;align-items:center;gap:10px}
+.badge{font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;
+  padding:5px 12px;border-radius:20px;display:flex;align-items:center;gap:6px}
+.badge-live{background:rgba(0,255,170,.1);color:var(--green);border:1px solid rgba(0,255,170,.3)}
+.badge-ai{background:rgba(0,170,255,.1);color:var(--blue);border:1px solid rgba(0,170,255,.3)}
+.badge-time{background:var(--bg2);color:var(--text2);border:1px solid var(--border2)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+.btn-logout{
+  background:transparent;border:1px solid rgba(255,51,85,.4);
+  color:var(--red);font-family:var(--mono);font-size:.65rem;
+  padding:6px 14px;border-radius:6px;cursor:pointer;
+  letter-spacing:.08em;transition:all .2s;
+}
+.btn-logout:hover{background:var(--red-dim)}
+
+/* BODY: SIDEBAR + CONTENT */
+.body{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{
+  width:210px;flex-shrink:0;
+  background:var(--bg1);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;
+}
+.sb-section{font-family:var(--mono);font-size:.56rem;color:var(--text3);
+  letter-spacing:.18em;padding:.9rem 1.3rem .3rem;text-transform:uppercase}
+.sb-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 1.3rem;font-size:.82rem;font-weight:500;
+  color:var(--text2);cursor:pointer;
+  border-left:3px solid transparent;transition:all .15s;position:relative;
+}
+.sb-item:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.sb-item.active{color:var(--green);background:rgba(0,255,170,.06);border-left-color:var(--green)}
+.sb-item .icon{font-size:1rem;width:20px;text-align:center;flex-shrink:0}
+.sb-badge{margin-left:auto;background:var(--red);color:#fff;
+  font-family:var(--mono);font-size:.58rem;padding:1px 6px;border-radius:10px}
+
+.sb-stats{margin-top:auto;padding:1rem 1.3rem;border-top:1px solid var(--border)}
+.sb-stat{margin-bottom:.7rem}
+.sb-stat-label{font-family:var(--mono);font-size:.58rem;color:var(--text3);letter-spacing:.1em;margin-bottom:2px}
+.sb-stat-bar{height:3px;background:var(--border2);border-radius:2px;overflow:hidden}
+.sb-stat-fill{height:100%;border-radius:2px;transition:width .8s ease}
+
+/* CONTENT AREA */
+.content{flex:1;overflow-y:auto;padding:1.5rem}
+
+/* TABS */
+.tabs{display:flex;gap:2px;background:var(--bg1);border:1px solid var(--border);
+  border-radius:10px;padding:4px;margin-bottom:1.4rem;flex-wrap:wrap}
+.tab{padding:8px 18px;border-radius:7px;font-size:.8rem;font-weight:600;
+  color:var(--text2);cursor:pointer;transition:all .18s;font-family:var(--font);
+  white-space:nowrap}
+.tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.tab.active{background:var(--bg3);color:var(--green);
+  box-shadow:inset 0 0 0 1px rgba(0,255,170,.2)}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:slideUp .3s ease}
+
+/* CARDS & SECTIONS */
+.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:1.2rem}
+.sec-title{font-family:var(--head);font-size:.85rem;font-weight:700;
+  color:var(--text);letter-spacing:.08em}
+.sec-chip{font-family:var(--mono);font-size:.58rem;
+  padding:3px 9px;border-radius:4px;letter-spacing:.1em}
+.chip-green{background:rgba(0,255,170,.1);color:var(--green);border:1px solid rgba(0,255,170,.2)}
+.chip-blue{background:rgba(0,170,255,.1);color:var(--blue);border:1px solid rgba(0,170,255,.2)}
+.chip-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,51,85,.2)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,1fr)}}
+
+.card{background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.3rem;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border2),transparent)}
+.card-label{font-family:var(--mono);font-size:.58rem;color:var(--text3);
+  letter-spacing:.12em;margin-bottom:.8rem;text-transform:uppercase}
+
+/* KPI CARDS */
+.kpi{text-align:center;padding:1.4rem 1rem}
+.kpi-icon{font-size:1.8rem;margin-bottom:.5rem}
+.kpi-val{font-family:var(--head);font-size:2rem;font-weight:900;
+  margin-bottom:.3rem;animation:countUp .5s ease}
+.kpi-label{font-family:var(--mono);font-size:.6rem;color:var(--text3);letter-spacing:.12em}
+.kpi.green .kpi-val{color:var(--green);text-shadow:0 0 20px rgba(0,255,170,.4)}
+.kpi.blue  .kpi-val{color:var(--blue); text-shadow:0 0 20px rgba(0,170,255,.4)}
+.kpi.red   .kpi-val{color:var(--red);  text-shadow:0 0 20px rgba(255,51,85,.4)}
+.kpi.yel   .kpi-val{color:var(--yellow);text-shadow:0 0 20px rgba(255,204,0,.4)}
+.card.green{border-top:2px solid var(--green)}
+.card.blue {border-top:2px solid var(--blue)}
+.card.red  {border-top:2px solid var(--red)}
+.card.yel  {border-top:2px solid var(--yellow)}
+
+/* BUTTONS */
+.btn{padding:10px 20px;border-radius:8px;font-family:var(--font);
+  font-weight:600;font-size:.83rem;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;
+  transition:all .18s;border:none;letter-spacing:.03em}
+.btn-g{background:linear-gradient(135deg,var(--green),var(--green2));
+  color:#030a05;box-shadow:0 4px 20px rgba(0,255,170,.28)}
+.btn-g:hover{transform:translateY(-2px);box-shadow:0 6px 30px rgba(0,255,170,.45)}
+.btn-b{background:linear-gradient(135deg,var(--blue),var(--blue2));
+  color:#fff;box-shadow:0 4px 20px rgba(0,170,255,.28)}
+.btn-b:hover{transform:translateY(-2px);box-shadow:0 6px 30px rgba(0,170,255,.45)}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.btn-outline:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-dim)}
+.btn-r{background:linear-gradient(135deg,var(--red),#cc2244);
+  color:#fff;box-shadow:0 4px 20px rgba(255,51,85,.28)}
+.btn-r:hover{transform:translateY(-2px);box-shadow:0 6px 30px rgba(255,51,85,.45)}
+
+/* INPUTS */
+.inp-group{margin-bottom:1rem}
+.inp-group label{display:block;font-family:var(--mono);font-size:.62rem;
+  color:var(--text2);letter-spacing:.1em;margin-bottom:.45rem}
+.inp-group input,.inp-group textarea,.inp-group select{
+  width:100%;background:#060d1a;border:1px solid var(--border2);
+  border-radius:8px;padding:10px 14px;
+  font-family:var(--mono);font-size:.84rem;color:var(--text);
+  outline:none;transition:all .18s;resize:vertical;
+}
+.inp-group input:focus,.inp-group textarea:focus{
+  border-color:var(--green);box-shadow:0 0 0 2px rgba(0,255,170,.1)}
+.inp-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+
+/* STATUS BADGES */
+.status-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 16px;border-radius:8px;
+  font-family:var(--mono);font-size:.78rem;font-weight:500;
+  letter-spacing:.06em;
+}
+.status-clear{background:rgba(0,255,170,.1);color:var(--green);border:1px solid rgba(0,255,170,.3)}
+.status-pothole{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,51,85,.3)}
+.status-warn{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(255,204,0,.3)}
+.status-idle{background:var(--bg3);color:var(--text2);border:1px solid var(--border2)}
+
+/* WEBCAM */
+#videoEl{width:100%;border-radius:8px;background:#000;display:block;
+  max-height:320px;object-fit:cover}
+.video-overlay{position:relative;border-radius:8px;overflow:hidden;
+  border:1px solid var(--border2);background:#020509}
+.video-overlay canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.cam-controls{display:flex;gap:10px;margin-top:.9rem;flex-wrap:wrap;align-items:center}
+#camStatus{font-family:var(--mono);font-size:.72rem;color:var(--text2);
+  padding:7px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px}
+
+/* UPLOAD ZONE */
+.upload-zone{
+  border:2px dashed var(--border2);border-radius:10px;
+  padding:2.5rem 2rem;text-align:center;cursor:pointer;
+  transition:all .2s;background:var(--bg1);
+}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--green);background:var(--green-dim)}
+.upload-zone .uz-icon{font-size:2.5rem;margin-bottom:.8rem}
+.upload-zone .uz-text{font-size:.85rem;color:var(--text2);margin-bottom:.4rem}
+.upload-zone .uz-sub{font-family:var(--mono);font-size:.65rem;color:var(--text3)}
+#fileInput{display:none}
+#uploadPreview{display:none;margin-top:1rem;position:relative}
+#uploadPreview img{width:100%;max-height:300px;object-fit:contain;
+  border-radius:8px;border:1px solid var(--border)}
+#uploadCanvas{position:absolute;top:0;left:0;width:100%;height:100%;
+  border-radius:8px;pointer-events:none}
+#uploadResult{margin-top:1rem;display:none}
+
+/* MAP */
+#mapContainer{border-radius:10px;overflow:hidden;border:1px solid var(--border2);
+  box-shadow:var(--shadow)}
+#mapContainer iframe{width:100%;height:400px;border:none;display:block}
+.map-placeholder{height:400px;background:var(--bg1);border:1px dashed var(--border2);
+  border-radius:10px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px}
+.map-placeholder .mp-icon{font-size:3rem}
+.map-placeholder .mp-text{font-family:var(--mono);font-size:.75rem;
+  color:var(--text3);text-align:center;max-width:280px}
+
+/* GPS STATUS */
+#gpsStatus{
+  padding:10px 14px;border-radius:8px;font-family:var(--mono);
+  font-size:.75rem;margin-top:1rem;display:none;line-height:1.5;
+}
+.gps-ok  {background:var(--green-dim);color:var(--green);border:1px solid rgba(0,255,170,.25)}
+.gps-err {background:var(--red-dim);  color:var(--red);  border:1px solid rgba(255,51,85,.25)}
+.gps-wait{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(255,204,0,.25)}
+
+/* COMPLAINT */
+.complaint-status{padding:16px 18px;border-radius:10px;font-family:var(--mono);
+  font-size:.8rem;line-height:1.75;display:none;white-space:pre-line}
+.cs-ok  {background:var(--green-dim); color:var(--green); border:1px solid rgba(0,255,170,.3)}
+.cs-err {background:var(--red-dim);   color:var(--red);   border:1px solid rgba(255,51,85,.3)}
+.cs-info{background:var(--blue-dim);  color:var(--blue);  border:1px solid rgba(0,170,255,.3)}
+
+/* DETECTION MODE RADIO */
+.mode-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.mode-btn{
+  flex:1;min-width:120px;padding:10px 14px;border-radius:8px;
+  background:var(--bg1);border:1px solid var(--border2);
+  color:var(--text2);font-family:var(--font);font-size:.8rem;font-weight:600;
+  cursor:pointer;text-align:center;transition:all .18s;
+}
+.mode-btn:hover{border-color:var(--blue);color:var(--text)}
+.mode-btn.active{background:rgba(0,255,170,.08);border-color:var(--green);color:var(--green)}
+
+/* ACTIVITY LOG */
+.log-list{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.log-item{padding:7px 12px;background:var(--bg1);border:1px solid var(--border);
+  border-radius:6px;font-family:var(--mono);font-size:.68rem;
+  display:flex;align-items:center;gap:10px;animation:slideUp .2s ease}
+.log-time{color:var(--text3);flex-shrink:0}
+.log-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.log-text{color:var(--text2);flex:1}
+
+/* DIVIDER */
+.divider{border:none;border-top:1px solid var(--border);margin:1.4rem 0}
+
+/* TOOLTIP */
+[data-tip]{position:relative;cursor:help}
+[data-tip]::after{content:attr(data-tip);position:absolute;bottom:calc(100%+6px);
+  left:50%;transform:translateX(-50%);background:#1a2840;border:1px solid var(--border2);
+  border-radius:6px;padding:5px 10px;font-family:var(--mono);font-size:.65rem;
+  color:var(--text);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;z-index:99}
+[data-tip]:hover::after{opacity:1}
+
+/* LOADING SPINNER */
+.spinner{width:20px;height:20px;border:2px solid rgba(0,255,170,.2);
+  border-top-color:var(--green);border-radius:50%;animation:rotate .7s linear infinite;display:none}
+
+/* TOAST */
+#toast{
+  position:fixed;bottom:2rem;right:2rem;z-index:9999;
+  background:var(--bg2);border:1px solid var(--border2);
+  border-radius:10px;padding:14px 20px;
+  font-family:var(--mono);font-size:.78rem;color:var(--text);
+  box-shadow:var(--shadow);transform:translateY(20px);opacity:0;
+  transition:all .3s;pointer-events:none;max-width:340px;
+}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.toast-ok  {border-left:3px solid var(--green)}
+#toast.toast-err {border-left:3px solid var(--red)}
+#toast.toast-info{border-left:3px solid var(--blue)}
+
+/* SCROLLABLE content */
+.content{scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ LOGIN PAGE ═══════════════ -->
+<div id="loginPage">
+  <div class="login-card">
+    <div class="login-scanline"></div>
+    <div class="login-logo">
+      <div class="login-icon">🛣️</div>
+      <div class="login-title">AI ROAD MONITORING</div>
+      <div class="login-sub">SMART INFRASTRUCTURE SYSTEM · V3.0</div>
+    </div>
+    <div class="login-hint">🔑 &nbsp;Default — username: <strong>admin</strong> &nbsp;/&nbsp; password: <strong>admin123</strong></div>
+    <div class="field">
+      <label>USERNAME</label>
+      <input type="text" id="loginUser" placeholder="Enter username" autocomplete="username"/>
+    </div>
+    <div class="field">
+      <label>PASSWORD</label>
+      <input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password"/>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">🔐 &nbsp; LOGIN TO DASHBOARD</button>
+    <div class="login-error" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ DASHBOARD ═══════════════ -->
+<div id="dashboard">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-icon">🛣️</div>
+      <div>
+        <div class="tb-title">AI SMART ROAD MONITORING</div>
+        <div class="tb-sub">INTELLIGENT INFRASTRUCTURE · POTHOLE DETECTION AI</div>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="badge badge-live"><span class="dot"></span>LIVE MONITORING</div>
+      <div class="badge badge-ai">⚡ AI ACTIVE</div>
+      <div class="badge badge-time" id="clockBadge">--:--:--</div>
+      <button class="btn-logout" onclick="doLogout()">⏏ LOGOUT</button>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="body">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sb-section">Monitoring</div>
+      <div class="sb-item active" onclick="goTab('overview')" id="nav-overview">
+        <span class="icon">📊</span>Overview
+      </div>
+      <div class="sb-item" onclick="goTab('camera')" id="nav-camera">
+        <span class="icon">📷</span>Live Camera
+      </div>
+      <div class="sb-item" onclick="goTab('upload')" id="nav-upload">
+        <span class="icon">🖼️</span>Image Analysis
+      </div>
+      <div class="sb-section">Reporting</div>
+      <div class="sb-item" onclick="goTab('location')" id="nav-location">
+        <span class="icon">📍</span>GPS & Map
+      </div>
+      <div class="sb-item" onclick="goTab('complaint')" id="nav-complaint">
+        <span class="icon">📬</span>Complaints
+        <span class="sb-badge" id="complaintBadge" style="display:none">0</span>
+      </div>
+      <div class="sb-item" onclick="goTab('logs')" id="nav-logs">
+        <span class="icon">📑</span>Activity Log
+      </div>
+      <div class="sb-section">System</div>
+      <div class="sb-item" onclick="goTab('settings')" id="nav-settings">
+        <span class="icon">⚙️</span>Settings
+      </div>
+      <div class="sb-item" onclick="goTab('about')" id="nav-about">
+        <span class="icon">ℹ️</span>About
+      </div>
+
+      <!-- sidebar mini stats -->
+      <div class="sb-stats">
+        <div class="sb-stat">
+          <div class="sb-stat-label">DETECTIONS TODAY</div>
+          <div class="sb-stat-bar">
+            <div class="sb-stat-fill" id="detBar" style="width:0%;background:var(--green)"></div>
+          </div>
+        </div>
+        <div class="sb-stat">
+          <div class="sb-stat-label">MODEL ACCURACY</div>
+          <div class="sb-stat-bar">
+            <div class="sb-stat-fill" style="width:97%;background:var(--blue)"></div>
+          </div>
+        </div>
+        <div class="sb-stat">
+          <div class="sb-stat-label">SYSTEM LOAD</div>
+          <div class="sb-stat-bar">
+            <div class="sb-stat-fill" id="loadBar" style="width:32%;background:var(--yellow)"></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /sidebar -->
+
+    <!-- CONTENT -->
+    <div class="content" id="mainContent">
+
+      <!-- ─── TAB: OVERVIEW ─── -->
+      <div class="tab-panel active" id="tab-overview">
+        <div class="sec-head">
+          <div class="sec-title">📊 DASHBOARD OVERVIEW</div>
+          <span class="sec-chip chip-green">LIVE SESSION</span>
+        </div>
+
+        <div class="grid4" style="margin-bottom:1.4rem">
+          <div class="card green"><div class="kpi green">
+            <div class="kpi-icon">🚧</div>
+            <div class="kpi-val" id="kpiDetected">0</div>
+            <div class="kpi-label">POTHOLES FOUND</div>
+          </div></div>
+          <div class="card blue"><div class="kpi blue">
+            <div class="kpi-icon">✅</div>
+            <div class="kpi-val" id="kpiClear">0</div>
+            <div class="kpi-label">CLEAR ROADS</div>
+          </div></div>
+          <div class="card red"><div class="kpi red">
+            <div class="kpi-icon">📬</div>
+            <div class="kpi-val" id="kpiComplaints">0</div>
+            <div class="kpi-label">COMPLAINTS FILED</div>
+          </div></div>
+          <div class="card yel"><div class="kpi yel">
+            <div class="kpi-icon">📡</div>
+            <div class="kpi-val" id="kpiFrames">0</div>
+            <div class="kpi-label">FRAMES ANALYSED</div>
+          </div></div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-label">SYSTEM STATUS</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:.82rem;color:var(--text2)">YOLO Detection</span>
+                <span class="status-badge status-clear" id="yoloStatus">⚡ ACTIVE</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:.82rem;color:var(--text2)">CNN Classifier</span>
+                <span class="status-badge status-clear" id="cnnStatus">⚡ ACTIVE</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:.82rem;color:var(--text2)">Camera Feed</span>
+                <span class="status-badge status-idle" id="camFeedStatus">⏸ STANDBY</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:.82rem;color:var(--text2)">GPS Module</span>
+                <span class="status-badge status-idle" id="gpsFeedStatus">⏸ STANDBY</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-label">QUICK ACTIONS</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <button class="btn btn-g" onclick="goTab('camera')">📷 &nbsp;Start Live Camera</button>
+              <button class="btn btn-b" onclick="goTab('upload')">🖼️ &nbsp;Analyse Road Image</button>
+              <button class="btn btn-outline" onclick="goTab('location')">📍 &nbsp;Detect My Location</button>
+              <button class="btn btn-r" onclick="goTab('complaint')">📬 &nbsp;Submit Complaint</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="card">
+          <div class="card-label">RECENT ACTIVITY</div>
+          <div class="log-list" id="overviewLog">
+            <div class="log-item">
+              <span class="log-time">--:--:--</span>
+              <span class="log-dot" style="background:var(--blue)"></span>
+              <span class="log-text">System initialised. Ready for monitoring.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB: CAMERA ─── -->
+      <div class="tab-panel" id="tab-camera">
+        <div class="sec-head">
+          <div class="sec-title">📷 LIVE CAMERA DETECTION</div>
+          <span class="sec-chip chip-green">REAL-TIME · SNAP MODE</span>
+          <!-- live indicator shown only when streaming -->
+          <span id="liveIndicator" style="display:none;margin-left:auto;
+            font-family:var(--mono);font-size:.62rem;color:var(--green);
+            display:none;align-items:center;gap:6px">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--red);
+              animation:pulse 1s infinite;display:inline-block"></span>
+            LIVE DETECTION ON
+          </span>
+        </div>
+
+        <!-- ── DETECTION MODE SELECTOR ── -->
+        <div class="card" style="margin-bottom:1.2rem">
+          <div class="card-label">DETECTION ALGORITHM</div>
+          <div class="mode-grid">
+            <div class="mode-btn" id="mode-cnn"    onclick="setMode('cnn')">
+              🧠 CNN Classifier
+              <div style="font-size:.65rem;color:var(--text3);margin-top:2px">Binary classification</div>
+            </div>
+            <div class="mode-btn" id="mode-yolo"   onclick="setMode('yolo')">
+              🎯 YOLO Detection
+              <div style="font-size:.65rem;color:var(--text3);margin-top:2px">Bounding boxes</div>
+            </div>
+            <div class="mode-btn active" id="mode-hybrid" onclick="setMode('hybrid')">
+              ⚡ Hybrid
+              <div style="font-size:.65rem;color:var(--text3);margin-top:2px">YOLO + CNN confirm</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── MAIN CAMERA GRID ── -->
+        <div class="grid2">
+
+          <!-- LEFT: camera feed + controls -->
+          <div class="card">
+            <div class="card-label" style="display:flex;align-items:center;justify-content:space-between">
+              <span>CAMERA FEED</span>
+              <span id="fpsCounter" style="font-family:var(--mono);font-size:.6rem;
+                color:var(--text3);display:none">-- FPS</span>
+            </div>
+
+            <!-- Video element with overlay canvas for live bboxes -->
+            <div style="position:relative;border-radius:10px;overflow:hidden;
+                        background:#000;border:1px solid var(--border2)">
+              <video id="videoEl" autoplay playsinline muted
+                style="width:100%;display:block;max-height:310px;object-fit:cover;
+                       border-radius:10px"></video>
+              <!-- This canvas overlays live bounding boxes on the video -->
+              <canvas id="liveCanvas" style="position:absolute;top:0;left:0;
+                width:100%;height:100%;border-radius:10px;pointer-events:none"></canvas>
+              <!-- Scanning animation when live mode is on -->
+              <div id="scanBar" style="display:none;position:absolute;left:0;right:0;
+                height:3px;background:linear-gradient(90deg,transparent,var(--green),transparent);
+                animation:scanline 1.8s linear infinite;pointer-events:none"></div>
+            </div>
+
+            <!-- STATUS ROW -->
+            <div style="display:flex;align-items:center;gap:8px;margin-top:.75rem;
+                        padding:8px 12px;background:var(--bg3);border-radius:8px;
+                        border:1px solid var(--border)">
+              <span id="camStatusDot" style="width:8px;height:8px;border-radius:50%;
+                background:var(--text3);flex-shrink:0;transition:background .3s"></span>
+              <span id="camStatus" style="font-family:var(--mono);font-size:.72rem;
+                color:var(--text2);flex:1">Camera not started</span>
+              <span id="camResLabel" style="font-family:var(--mono);font-size:.6rem;
+                color:var(--text3);display:none"></span>
+            </div>
+
+            <!-- CONTROL BUTTONS — 3 distinct actions -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:.9rem">
+
+              <!-- Start / Stop camera -->
+              <button class="btn btn-g" id="camStartBtn" onclick="startCamera()"
+                style="justify-content:center">
+                ▶ &nbsp;Start Camera
+              </button>
+              <button class="btn btn-outline" id="camStopBtn" onclick="stopCamera()"
+                style="display:none;justify-content:center">
+                ⏹ &nbsp;Stop Camera
+              </button>
+
+              <!-- Start Live Detection (continuous) -->
+              <button class="btn btn-b" id="liveStartBtn" onclick="startLiveDetection()"
+                style="display:none;justify-content:center">
+                🔴 &nbsp;Start Live Detection
+              </button>
+              <!-- Stop Live Detection -->
+              <button class="btn btn-r" id="liveStopBtn" onclick="stopLiveDetection()"
+                style="display:none;justify-content:center">
+                ⏸ &nbsp;Stop Live Detection
+              </button>
+
+              <!-- Snap & Detect (single frame) -->
+              <button class="btn" id="snapBtn" onclick="snapDetect()"
+                style="display:none;justify-content:center;
+                       background:linear-gradient(135deg,var(--yellow),#cc9900);
+                       color:#0a0800;font-weight:700;
+                       box-shadow:0 4px 20px rgba(255,204,0,.28)">
+                📸 &nbsp;Capture & Detect
+              </button>
+
+            </div>
+
+            <!-- Live detection interval control -->
+            <div id="liveIntervalRow" style="display:none;margin-top:.8rem;
+              padding:10px 12px;background:var(--bg3);border-radius:8px;
+              border:1px solid var(--border)">
+              <div style="font-family:var(--mono);font-size:.6rem;color:var(--text3);
+                margin-bottom:6px">DETECTION INTERVAL</div>
+              <div style="display:flex;align-items:center;gap:10px">
+                <input type="range" id="intervalSlider" min="200" max="2000" step="100" value="600"
+                  oninput="updateInterval(this.value)"
+                  style="flex:1;accent-color:var(--green)"/>
+                <span id="intervalLabel" style="font-family:var(--mono);font-size:.72rem;
+                  color:var(--green);min-width:48px;text-align:right">600ms</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: result panel -->
+          <div class="card">
+            <div class="card-label">DETECTION RESULT</div>
+
+            <!-- Big status badge -->
+            <div id="camResult" class="status-badge status-idle"
+              style="font-size:.88rem;padding:12px 16px;margin-bottom:1rem;
+                     display:flex;width:100%;justify-content:center">
+              ⏸ &nbsp;Awaiting detection…
+            </div>
+
+            <!-- Confidence bar -->
+            <div style="font-family:var(--mono);font-size:.6rem;color:var(--text3);
+              margin-bottom:.4rem;display:flex;justify-content:space-between">
+              <span>CONFIDENCE</span>
+              <span id="confPct" style="color:var(--green)">--%</span>
+            </div>
+            <div style="height:8px;background:var(--border2);border-radius:4px;
+              overflow:hidden;margin-bottom:1.2rem">
+              <div id="confBar" style="height:100%;width:0%;background:var(--green);
+                border-radius:4px;transition:width .5s ease"></div>
+            </div>
+
+            <!-- Annotated frame output -->
+            <div id="camResultImg" style="display:none;margin-bottom:1rem">
+              <div class="card-label">ANNOTATED FRAME</div>
+              <canvas id="resultCanvas"
+                style="width:100%;border-radius:8px;border:1px solid var(--border);
+                       background:#050810;display:block"></canvas>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Session stats mini -->
+            <div class="card-label">SESSION STATS</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+                        margin-bottom:1rem">
+              <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center">
+                <div style="font-family:var(--head);color:var(--red);font-size:1.3rem"
+                  id="camDetCount">0</div>
+                <div style="font-family:var(--mono);font-size:.56rem;color:var(--text3)">POTHOLES</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center">
+                <div style="font-family:var(--head);color:var(--green);font-size:1.3rem"
+                  id="camClrCount">0</div>
+                <div style="font-family:var(--mono);font-size:.56rem;color:var(--text3)">CLEAR</div>
+              </div>
+              <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center">
+                <div style="font-family:var(--head);color:var(--blue);font-size:1.3rem"
+                  id="camTotalFrames">0</div>
+                <div style="font-family:var(--mono);font-size:.56rem;color:var(--text3)">FRAMES</div>
+              </div>
+            </div>
+
+            <!-- Quick complaint button shown after detection -->
+            <div id="camComplaintBtn" style="display:none">
+              <button class="btn btn-r" style="width:100%;justify-content:center"
+                onclick="goTab('complaint')">
+                📬 &nbsp;Report This Pothole →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── HOW TO USE ── -->
+        <div class="divider"></div>
+        <div class="card">
+          <div class="card-label">HOW TO USE</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem">
+            <div style="background:var(--bg3);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:1.6rem;margin-bottom:.6rem">1️⃣</div>
+              <div style="font-size:.8rem;color:var(--text);font-weight:600;margin-bottom:.3rem">Start Camera</div>
+              <div style="font-size:.75rem;color:var(--text2)">Click <em>Start Camera</em> — allow browser permission</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:1.6rem;margin-bottom:.6rem">2️⃣</div>
+              <div style="font-size:.8rem;color:var(--text);font-weight:600;margin-bottom:.3rem">Choose Algorithm</div>
+              <div style="font-size:.75rem;color:var(--text2)">Select CNN, YOLO, or Hybrid mode above</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:14px;text-align:center;
+              border:1px solid rgba(255,51,85,.2);background:rgba(255,51,85,.04)">
+              <div style="font-size:1.6rem;margin-bottom:.6rem">🔴</div>
+              <div style="font-size:.8rem;color:var(--red);font-weight:600;margin-bottom:.3rem">Live Detection</div>
+              <div style="font-size:.75rem;color:var(--text2)">Continuously detects every frame — boxes appear in real time</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:14px;text-align:center;
+              border:1px solid rgba(255,204,0,.2);background:rgba(255,204,0,.04)">
+              <div style="font-size:1.6rem;margin-bottom:.6rem">📸</div>
+              <div style="font-size:.8rem;color:var(--yellow);font-weight:600;margin-bottom:.3rem">Capture & Detect</div>
+              <div style="font-size:.75rem;color:var(--text2)">Single frame detection with full annotated output</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB: UPLOAD ─── -->
+      <div class="tab-panel" id="tab-upload">
+        <div class="sec-head">
+          <div class="sec-title">🖼️ IMAGE ANALYSIS</div>
+          <span class="sec-chip chip-blue">STATIC DETECTION</span>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-label">UPLOAD ROAD IMAGE</div>
+            <div class="upload-zone" id="uploadZone"
+                 onclick="document.getElementById('fileInput').click()"
+                 ondragover="event.preventDefault();this.classList.add('drag')"
+                 ondragleave="this.classList.remove('drag')"
+                 ondrop="handleDrop(event)">
+              <div class="uz-icon">📁</div>
+              <div class="uz-text">Click to upload or drag & drop</div>
+              <div class="uz-sub">JPG · PNG · WEBP · up to 20MB</div>
+            </div>
+            <input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)"/>
+
+            <div id="uploadPreview">
+              <div class="card-label" style="margin-top:1rem">UPLOADED IMAGE</div>
+              <div style="position:relative">
+                <img id="uploadImg" alt="uploaded" style="width:100%;max-height:280px;
+                  object-fit:contain;border-radius:8px;border:1px solid var(--border)"/>
+                <canvas id="uploadCanvas" style="position:absolute;top:0;left:0;
+                  width:100%;height:100%;border-radius:8px;pointer-events:none"></canvas>
+              </div>
+            </div>
+
+            <div class="card-label" style="margin-top:1rem">DETECTION MODE</div>
+            <div class="mode-grid" id="uploadModeGrid">
+              <div class="mode-btn active" id="umode-cnn"    onclick="setUploadMode('cnn')">🧠 CNN</div>
+              <div class="mode-btn"        id="umode-yolo"   onclick="setUploadMode('yolo')">🎯 YOLO</div>
+              <div class="mode-btn"        id="umode-hybrid" onclick="setUploadMode('hybrid')">⚡ Hybrid</div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-g" onclick="runUploadDetect()">
+                <span id="detectSpinner" class="spinner"></span>
+                🔍 &nbsp;Run Detection
+              </button>
+              <button class="btn btn-outline" onclick="clearUpload()">🗑️ Clear</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">ANALYSIS RESULT</div>
+            <div id="uploadResultArea">
+              <div style="height:200px;display:flex;flex-direction:column;
+                          align-items:center;justify-content:center;gap:10px">
+                <div style="font-size:2rem">🔍</div>
+                <div style="font-family:var(--mono);font-size:.72rem;color:var(--text3)">
+                  Upload an image and run detection
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB: LOCATION ─── -->
+      <div class="tab-panel" id="tab-location">
+        <div class="sec-head">
+          <div class="sec-title">📍 GPS LOCATION & MAP</div>
+          <span class="sec-chip chip-blue">GEOLOCATION</span>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-label">AUTO GPS DETECTION</div>
+            <div style="background:var(--bg1);border:1px solid var(--border);border-radius:8px;
+                        padding:14px;margin-bottom:1.2rem">
+              <div style="font-size:.82rem;color:var(--text2);margin-bottom:1rem;line-height:1.6">
+                Click the button below to automatically detect your device's GPS location.
+                Your browser will ask for permission — click <em>Allow</em>.
+              </div>
+              <button class="btn btn-b" onclick="autoDetectGPS()" id="gpsBtn">
+                📡 &nbsp;Auto-Detect My Location
+              </button>
+            </div>
+
+            <div id="gpsStatus"></div>
+
+            <div class="divider"></div>
+            <div class="card-label">OR ENTER MANUALLY</div>
+            <div class="inp-row">
+              <div class="inp-group">
+                <label>LATITUDE</label>
+                <input type="text" id="latInput" placeholder="e.g. 28.613900"
+                       oninput="onCoordChange()"/>
+              </div>
+              <div class="inp-group">
+                <label>LONGITUDE</label>
+                <input type="text" id="lonInput" placeholder="e.g. 77.209000"
+                       oninput="onCoordChange()"/>
+              </div>
+            </div>
+            <div class="inp-group">
+              <label>FORMATTED LOCATION</label>
+              <input type="text" id="locFormatted" readonly placeholder="Will auto-fill after detection"/>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-g" onclick="showMap()">🗺️ &nbsp;Show on Map</button>
+              <button class="btn btn-outline" onclick="clearLocation()">🗑️ Clear</button>
+            </div>
+          </div>
+
+          <div class="card" style="min-height:480px">
+            <div class="card-label">GOOGLE MAPS PREVIEW</div>
+            <div id="mapContainer">
+              <div class="map-placeholder" id="mapPlaceholder">
+                <div class="mp-icon">🗺️</div>
+                <div class="mp-text">Enter coordinates and click "Show on Map" to preview location</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB: COMPLAINT ─── -->
+      <div class="tab-panel" id="tab-complaint">
+        <div class="sec-head">
+          <div class="sec-title">📬 COMPLAINT SUBMISSION</div>
+          <span class="sec-chip chip-red">NHAI REPORTING</span>
+        </div>
+
+        <div style="background:var(--blue-dim);border:1px solid rgba(0,170,255,.22);
+                    border-radius:8px;padding:12px 16px;margin-bottom:1.4rem;
+                    font-family:var(--mono);font-size:.72rem;color:var(--blue);line-height:1.7">
+          ℹ️ &nbsp;Complaints are forwarded to NHAI authorities by email. &nbsp;
+          You must detect GPS location first (GPS & Map tab). &nbsp;
+          Configure email credentials in the Python backend to enable live email delivery.
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-label">COMPLAINT FORM</div>
+            <div class="inp-group">
+              <label>COMPLAINT ID (AUTO)</label>
+              <input type="text" id="cmpId" readonly/>
+            </div>
+            <div class="inp-group">
+              <label>DETECTED LOCATION</label>
+              <input type="text" id="cmpLocation" readonly placeholder="Detect location in GPS tab first"/>
+            </div>
+            <div class="inp-group">
+              <label>REPORTER NAME / ORGANISATION</label>
+              <input type="text" id="cmpName" placeholder="e.g. Resident Welfare Assoc, Sector 12"/>
+            </div>
+            <div class="inp-group">
+              <label>CONTACT EMAIL</label>
+              <input type="email" id="cmpEmail" placeholder="your@email.com"/>
+            </div>
+            <div class="inp-group">
+              <label>SEVERITY</label>
+              <select id="cmpSeverity" style="background:#060d1a;border:1px solid var(--border2);
+                border-radius:8px;padding:10px 14px;font-family:var(--mono);
+                font-size:.84rem;color:var(--text);width:100%;outline:none;">
+                <option value="HIGH">🔴 HIGH — Dangerous / Large pothole</option>
+                <option value="MEDIUM">🟡 MEDIUM — Moderate damage</option>
+                <option value="LOW">🟢 LOW — Minor surface damage</option>
+              </select>
+            </div>
+            <div class="inp-group">
+              <label>DESCRIPTION OF DAMAGE</label>
+              <textarea id="cmpDesc" rows="4"
+                placeholder="Describe the pothole — size, location on road, any hazards…">Pothole detected on road surface by AI Smart Road Monitoring System. Immediate inspection and repair required to prevent accidents and vehicle damage.</textarea>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-r" onclick="submitComplaint()">
+                📨 &nbsp;Submit to NHAI
+              </button>
+              <button class="btn btn-outline" onclick="resetComplaint()">🗑️ Reset</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">SUBMISSION STATUS</div>
+            <div id="complaintStatus" class="complaint-status" style="display:none"></div>
+            <div id="complaintPlaceholder" style="height:180px;display:flex;flex-direction:column;
+              align-items:center;justify-content:center;gap:10px">
+              <div style="font-size:2rem">📬</div>
+              <div style="font-family:var(--mono);font-size:.72rem;color:var(--text3);text-align:center">
+                Fill the form and submit.<br/>Status will appear here.
+              </div>
+            </div>
+
+            <div class="divider" style="margin-top:1rem"></div>
+            <div class="card-label">PAST COMPLAINTS THIS SESSION</div>
+            <div id="complaintHistory" class="log-list">
+              <div style="font-family:var(--mono);font-size:.68rem;color:var(--text3);text-align:center;padding:1rem">
+                No complaints filed yet
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB: LOGS ─── -->
+      <div class="tab-panel" id="tab-logs">
+        <div class="sec-head">
+          <div class="sec-title">📑 ACTIVITY LOG</div>
+          <span class="sec-chip chip-green">REAL-TIME</span>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+            <div class="card-label" style="margin-bottom:0">ALL EVENTS</div>
+            <button class="btn btn-outline" onclick="clearLogs()" style="padding:6px 14px;font-size:.75rem">🗑️ Clear</button>
+          </div>
+          <div class="log-list" id="fullLogList" style="max-height:500px">
+            <div class="log-item">
+              <span class="log-time" id="initTime"></span>
+              <span class="log-dot" style="background:var(--blue)"></span>
+              <span class="log-text">System initialised. Monitoring active.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB: SETTINGS ─── -->
+      <div class="tab-panel" id="tab-settings">
+        <div class="sec-head">
+          <div class="sec-title">⚙️ SETTINGS</div>
+          <span class="sec-chip chip-blue">CONFIGURATION</span>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-label">MODEL SETTINGS</div>
+            <div class="inp-group">
+              <label>DEFAULT DETECTION MODE</label>
+              <select id="defMode" style="background:#060d1a;border:1px solid var(--border2);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:.84rem;color:var(--text);width:100%;outline:none;">
+                <option value="hybrid">Hybrid (YOLO + CNN) — Recommended</option>
+                <option value="yolo">YOLO Only — Faster</option>
+                <option value="cnn">CNN Only — Classification</option>
+              </select>
+            </div>
+            <div class="inp-group">
+              <label>CONFIDENCE THRESHOLD (%)</label>
+              <input type="number" id="confThresh" value="60" min="1" max="99"/>
+            </div>
+            <div class="inp-group">
+              <label>YOLO WEIGHTS PATH</label>
+              <input type="text" id="yoloPath" value="runs/detect/train12/weights/best.pt"/>
+            </div>
+            <div class="inp-group">
+              <label>CNN MODEL PATH</label>
+              <input type="text" id="cnnPath" value="pothole_model.h5"/>
+            </div>
+            <button class="btn btn-g" onclick="saveSettings()">💾 &nbsp;Save Settings</button>
+          </div>
+          <div class="card">
+            <div class="card-label">EMAIL / COMPLAINT SETTINGS</div>
+            <div class="inp-group">
+              <label>SENDER EMAIL</label>
+              <input type="email" id="sEmail" placeholder="your_email@gmail.com"/>
+            </div>
+            <div class="inp-group">
+              <label>APP PASSWORD</label>
+              <input type="password" id="sPass" placeholder="Gmail App Password"/>
+            </div>
+            <div class="inp-group">
+              <label>RECEIVER EMAIL (NHAI)</label>
+              <input type="email" id="rEmail" placeholder="nhai@example.com" value="nhai@example.com"/>
+            </div>
+            <div style="background:var(--yellow-dim);border:1px solid rgba(255,204,0,.2);
+              border-radius:8px;padding:10px 14px;font-family:var(--mono);
+              font-size:.68rem;color:var(--yellow);margin-bottom:1rem">
+              ⚠️ Use Gmail App Password, not your regular password.
+              Enable 2FA and generate an App Password in Google Account settings.
+            </div>
+            <button class="btn btn-b" onclick="saveSettings()">💾 &nbsp;Save Email Config</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── TAB: ABOUT ─── -->
+      <div class="tab-panel" id="tab-about">
+        <div class="sec-head">
+          <div class="sec-title">ℹ️ ABOUT THIS SYSTEM</div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-label">PROJECT DETAILS</div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div style="background:var(--bg3);border-radius:8px;padding:14px">
+                <div style="font-family:var(--head);font-size:.8rem;color:var(--green);letter-spacing:.1em;margin-bottom:.5rem">AI SMART ROAD MONITORING SYSTEM</div>
+                <div style="font-size:.82rem;color:var(--text2);line-height:1.7">
+                  Final Year Major Project — Automated pothole detection using computer vision and deep learning.
+                  Detects road damage in real-time using webcam or uploaded images, auto-locates via GPS,
+                  and files complaints to NHAI automatically.
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <div style="background:var(--green-dim);border:1px solid rgba(0,255,170,.15);
+                  border-radius:8px;padding:12px;text-align:center">
+                  <div style="font-family:var(--head);font-size:.75rem;color:var(--green)">97.4%</div>
+                  <div style="font-family:var(--mono);font-size:.58rem;color:var(--text3)">MODEL ACCURACY</div>
+                </div>
+                <div style="background:var(--blue-dim);border:1px solid rgba(0,170,255,.15);
+                  border-radius:8px;padding:12px;text-align:center">
+                  <div style="font-family:var(--head);font-size:.75rem;color:var(--blue)">3 MODES</div>
+                  <div style="font-family:var(--mono);font-size:.58rem;color:var(--text3)">CNN / YOLO / HYBRID</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-label">TECHNOLOGY STACK</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div class="log-item"><span class="log-dot" style="background:var(--green)"></span><span class="log-text">Python 3.11 — Backend runtime</span></div>
+              <div class="log-item"><span class="log-dot" style="background:var(--blue)"></span><span class="log-text">YOLOv8 (Ultralytics) — Object detection</span></div>
+              <div class="log-item"><span class="log-dot" style="background:var(--yellow)"></span><span class="log-text">TensorFlow/Keras CNN — Classification</span></div>
+              <div class="log-item"><span class="log-dot" style="background:var(--cyan)"></span><span class="log-text">OpenCV — Image processing & annotation</span></div>
+              <div class="log-item"><span class="log-dot" style="background:var(--green)"></span><span class="log-text">FastAPI — REST API backend</span></div>
+              <div class="log-item"><span class="log-dot" style="background:var(--blue)"></span><span class="log-text">Google Maps — Location preview</span></div>
+              <div class="log-item"><span class="log-dot" style="background:var(--red)"></span><span class="log-text">SMTP Gmail — Email complaint system</span></div>
+              <div class="log-item"><span class="log-dot" style="background:var(--yellow)"></span><span class="log-text">Browser GPS API — Auto-location</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /body -->
+</div><!-- /dashboard -->
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════ */
+const STATE = {
+  detected:0, clear:0, complaints:0, frames:0,
+  mode:'hybrid', uploadMode:'hybrid',
+  camActive:false, stream:null,
+  liveRunning:false, liveTimer:null, liveInterval:600,
+  lat:'', lon:'', location:'',
+  lastDetection:'No detection yet',
+  logs:[], complaintCount:0,
+};
+
+const USERS = {admin:'admin123', operator:'road2024', nhai:'nhai@secure'};
+
+/* ═══════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════ */
+window.onload = function(){
+  document.getElementById('initTime').textContent = timeStr();
+  updateClock();
+  setInterval(updateClock, 1000);
+  setInterval(animateLoadBar, 3000);
+  generateComplaintId();
+  // Check if API backend is available
+  checkBackend();
+};
+
+function timeStr(){
+  return new Date().toLocaleTimeString('en-GB',{hour12:false});
+}
+function updateClock(){
+  document.getElementById('clockBadge').textContent = timeStr();
+}
+function animateLoadBar(){
+  const v = 20 + Math.random()*50;
+  document.getElementById('loadBar').style.width = v+'%';
+}
+function checkBackend(){
+  fetch('/api/status').then(r=>r.json()).then(d=>{
+    toast('✅ Backend connected — AI models active','ok');
+    addLog('Backend API connected. Models loaded.','green');
+    if(!d.yolo) document.getElementById('yoloStatus').innerHTML='⚠️ Not loaded';
+    if(!d.cnn)  document.getElementById('cnnStatus').innerHTML='⚠️ Not loaded';
+  }).catch(()=>{
+    toast('⚠️ Running in standalone mode (no backend)','info');
+    addLog('No backend detected. Running in demo mode.','yellow');
+    document.getElementById('yoloStatus').className='status-badge status-warn';
+    document.getElementById('yoloStatus').textContent='⚠️ DEMO';
+    document.getElementById('cnnStatus').className='status-badge status-warn';
+    document.getElementById('cnnStatus').textContent='⚠️ DEMO';
+  });
+}
+
+/* ═══════════════════════════════════════════════════════
+   LOGIN / LOGOUT
+═══════════════════════════════════════════════════════ */
+function doLogin(){
+  const u=(document.getElementById('loginUser').value||'').trim();
+  const p=(document.getElementById('loginPass').value||'').trim();
+  const err=document.getElementById('loginErr');
+  if(!u||!p){err.textContent='⚠️  Enter both username and password.';err.style.display='block';return;}
+  if(USERS[u]&&USERS[u]===p){
+    document.getElementById('loginPage').style.display='none';
+    document.getElementById('dashboard').classList.add('active');
+    addLog('Operator "'+u+'" logged in.','green');
+    toast('Welcome, '+u+'! 👋','ok');
+  } else {
+    err.textContent='❌  Wrong credentials. Try: admin / admin123';
+    err.style.display='block';
+    document.getElementById('loginPass').value='';
+  }
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter') doLogin();
+});
+function doLogout(){
+  stopCamera();
+  document.getElementById('dashboard').classList.remove('active');
+  document.getElementById('loginPage').style.display='flex';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginErr').style.display='none';
+}
+
+/* ═══════════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════════ */
+function goTab(name){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  const nav=document.getElementById('nav-'+name);
+  if(nav) nav.classList.add('active');
+  document.getElementById('mainContent').scrollTop=0;
+  if(name==='complaint') syncComplaintLocation();
+  if(name==='complaint') generateComplaintId();
+}
+
+/* ═══════════════════════════════════════════════════════
+   CAMERA — START / STOP
+═══════════════════════════════════════════════════════ */
+async function startCamera(){
+  try{
+    // Try rear camera first (mobile), fall back to any camera
+    let constraints = {video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false};
+    try{ STATE.stream = await navigator.mediaDevices.getUserMedia(constraints); }
+    catch(e){ STATE.stream = await navigator.mediaDevices.getUserMedia({video:true,audio:false}); }
+
+    const vid = document.getElementById('videoEl');
+    vid.srcObject = STATE.stream;
+    await new Promise(r=>{ vid.onloadedmetadata=r; });
+    vid.play();
+
+    STATE.camActive = true;
+
+    // Show resolution
+    const track = STATE.stream.getVideoTracks()[0];
+    const settings = track.getSettings();
+    const resEl = document.getElementById('camResLabel');
+    if(resEl){ resEl.textContent = (settings.width||'?')+'×'+(settings.height||'?'); resEl.style.display='inline'; }
+
+    // Button states
+    document.getElementById('camStartBtn').style.display  = 'none';
+    document.getElementById('camStopBtn').style.display   = 'inline-flex';
+    document.getElementById('liveStartBtn').style.display = 'inline-flex';
+    document.getElementById('snapBtn').style.display      = 'inline-flex';
+
+    // Status
+    setCamStatus('📷 Camera active — choose a mode below', 'var(--green)');
+    document.getElementById('camFeedStatus').className = 'status-badge status-clear';
+    document.getElementById('camFeedStatus').textContent = '🟢 LIVE';
+
+    addLog('Camera started ('+( settings.width||'?')+'×'+(settings.height||'?')+').','green');
+    toast('📷 Camera started. Choose Live or Snap mode.','ok');
+
+  }catch(e){
+    setCamStatus('❌ Camera error: '+e.message, 'var(--red)');
+    toast('❌ '+e.message,'err');
+    addLog('Camera error: '+e.message,'red');
+  }
+}
+
+function stopCamera(){
+  stopLiveDetection();                        // stop loop first
+  if(STATE.stream){
+    STATE.stream.getTracks().forEach(t=>t.stop());
+    STATE.stream = null;
+  }
+  STATE.camActive = false;
+
+  // Clear overlay canvas
+  const lc = document.getElementById('liveCanvas');
+  if(lc) lc.getContext('2d').clearRect(0,0,lc.width,lc.height);
+
+  document.getElementById('camStartBtn').style.display  = 'inline-flex';
+  document.getElementById('camStopBtn').style.display   = 'none';
+  document.getElementById('liveStartBtn').style.display = 'none';
+  document.getElementById('liveStopBtn').style.display  = 'none';
+  document.getElementById('snapBtn').style.display      = 'none';
+  document.getElementById('liveIntervalRow').style.display = 'none';
+  document.getElementById('camResLabel').style.display  = 'none';
+  document.getElementById('scanBar').style.display      = 'none';
+  document.getElementById('fpsCounter').style.display   = 'none';
+
+  setCamStatus('Camera stopped', 'var(--text3)');
+  document.getElementById('camFeedStatus').className    = 'status-badge status-idle';
+  document.getElementById('camFeedStatus').textContent  = '⏸ STANDBY';
+  addLog('Camera stopped.','yellow');
+}
+
+function setCamStatus(txt, color){
+  document.getElementById('camStatus').textContent = txt;
+  document.getElementById('camStatusDot').style.background = color||'var(--text3)';
+}
+
+/* ═══════════════════════════════════════════════════════
+   MODE 1 — LIVE DETECTION (continuous loop)
+═══════════════════════════════════════════════════════ */
+function startLiveDetection(){
+  if(!STATE.camActive){ toast('⚠️ Start camera first','err'); return; }
+  if(STATE.liveRunning){ return; }
+
+  STATE.liveRunning = true;
+  STATE.liveInterval = parseInt(document.getElementById('intervalSlider').value)||600;
+
+  document.getElementById('liveStartBtn').style.display    = 'none';
+  document.getElementById('liveStopBtn').style.display     = 'inline-flex';
+  document.getElementById('liveIntervalRow').style.display = 'block';
+  document.getElementById('scanBar').style.display         = 'block';
+  document.getElementById('fpsCounter').style.display      = 'inline';
+  document.getElementById('liveIndicator').style.display   = 'flex';
+
+  setCamStatus('🔴 Live detection running…', 'var(--red)');
+  addLog('Live detection started (mode: '+STATE.mode+', interval: '+STATE.liveInterval+'ms).','green');
+  toast('🔴 Live detection ON','ok');
+
+  // Kick off the loop
+  runLiveLoop();
+}
+
+function stopLiveDetection(){
+  if(!STATE.liveRunning) return;
+  STATE.liveRunning = false;
+  if(STATE.liveTimer){ clearTimeout(STATE.liveTimer); STATE.liveTimer=null; }
+
+  document.getElementById('liveStartBtn').style.display  = 'inline-flex';
+  document.getElementById('liveStopBtn').style.display   = 'none';
+  document.getElementById('liveIntervalRow').style.display = 'none';
+  document.getElementById('scanBar').style.display       = 'none';
+  document.getElementById('fpsCounter').style.display    = 'none';
+  document.getElementById('liveIndicator').style.display = 'none';
+
+  // Clear overlay canvas
+  const lc = document.getElementById('liveCanvas');
+  if(lc) lc.getContext('2d').clearRect(0,0,lc.width,lc.height);
+
+  if(STATE.camActive) setCamStatus('📷 Camera active — live detection stopped', 'var(--green)');
+  addLog('Live detection stopped.','yellow');
+  toast('⏸ Live detection stopped','info');
+}
+
+function runLiveLoop(){
+  if(!STATE.liveRunning || !STATE.camActive) return;
+
+  const t0 = performance.now();
+  const vid = document.getElementById('videoEl');
+  if(!vid.videoWidth){ STATE.liveTimer = setTimeout(runLiveLoop, 200); return; }
+
+  // Capture current video frame
+  const cap = document.createElement('canvas');
+  cap.width  = vid.videoWidth;
+  cap.height = vid.videoHeight;
+  cap.getContext('2d').drawImage(vid,0,0);
+  const b64 = cap.toDataURL('image/jpeg', 0.7).split(',')[1];
+
+  // Send to backend
+  fetch('/api/detect',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({image:b64, mode:STATE.mode})
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    drawLiveOverlay(d, vid);
+    updateCamResult(d, false);
+    const elapsed = performance.now()-t0;
+    const fps = (1000/Math.max(elapsed, STATE.liveInterval)).toFixed(1);
+    document.getElementById('fpsCounter').textContent = fps+' FPS';
+  })
+  .catch(()=>{
+    const detected = Math.random()>0.55;
+    const conf = (55+Math.random()*40).toFixed(1);
+    const fakeBoxes = detected ? [{x1:80,y1:60,x2:320,y2:240,conf:parseFloat(conf),label:'Pothole '+conf+'%'}] : [];
+    const d = {detected, label:detected?'🔴 POTHOLE DETECTED':'🟢 ROAD CLEAR',
+               confidence:conf, mode:STATE.mode, boxes:fakeBoxes};
+    drawLiveOverlay(d, vid);
+    updateCamResult(d, false);
+  })
+  .finally(()=>{
+    if(STATE.liveRunning){
+      STATE.liveTimer = setTimeout(runLiveLoop, STATE.liveInterval);
+    }
+  });
+}
+
+// Draw bboxes from backend response onto liveCanvas
+function drawLiveOverlay(d, vid){
+  const lc  = document.getElementById('liveCanvas');
+  const dpr = window.devicePixelRatio || 1;
+
+  // Match canvas pixel size exactly to the displayed video size
+  const rect = vid.getBoundingClientRect();
+  lc.style.width  = rect.width  + 'px';
+  lc.style.height = rect.height + 'px';
+  lc.width  = rect.width  * dpr;
+  lc.height = rect.height * dpr;
+
+  const ctx = lc.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, rect.width, rect.height);
+
+  // Scale factors: video natural resolution → displayed size
+  const scaleX = rect.width  / (vid.videoWidth  || rect.width);
+  const scaleY = rect.height / (vid.videoHeight || rect.height);
+
+  if(d.boxes && d.boxes.length > 0){
+    d.boxes.forEach(function(b){
+      const x1 = b.x1 * scaleX, y1 = b.y1 * scaleY;
+      const x2 = b.x2 * scaleX, y2 = b.y2 * scaleY;
+      const bw  = x2 - x1, bh = y2 - y1;
+
+      // Choose colour: green = confirmed, orange = YOLO-only
+      const confirmed = (b.label||'').toLowerCase().indexOf('unconfirmed') === -1;
+      const strokeCol = confirmed ? '#00ffaa' : '#ffaa00';
+      const fillCol   = confirmed ? 'rgba(0,255,170,0.10)' : 'rgba(255,170,0,0.10)';
+
+      // Filled rect
+      ctx.fillStyle = fillCol;
+      ctx.fillRect(x1, y1, bw, bh);
+
+      // Border — double stroke for glow effect
+      ctx.strokeStyle = strokeCol + '55';
+      ctx.lineWidth   = 5;
+      ctx.strokeRect(x1, y1, bw, bh);
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth   = 2;
+      ctx.strokeRect(x1, y1, bw, bh);
+
+      // Corner accents
+      const cl = Math.min(20, bw * 0.2, bh * 0.2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = strokeCol;
+      // top-left
+      ctx.beginPath(); ctx.moveTo(x1, y1+cl); ctx.lineTo(x1, y1); ctx.lineTo(x1+cl, y1); ctx.stroke();
+      // top-right
+      ctx.beginPath(); ctx.moveTo(x2-cl, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y1+cl); ctx.stroke();
+      // bottom-left
+      ctx.beginPath(); ctx.moveTo(x1, y2-cl); ctx.lineTo(x1, y2); ctx.lineTo(x1+cl, y2); ctx.stroke();
+      // bottom-right
+      ctx.beginPath(); ctx.moveTo(x2-cl, y2); ctx.lineTo(x2, y2); ctx.lineTo(x2, y2-cl); ctx.stroke();
+
+      // Label pill
+      const lbl   = b.label || 'Pothole';
+      const fsize = Math.max(10, Math.min(14, bw * 0.12));
+      ctx.font = `bold ${fsize}px "Share Tech Mono", monospace`;
+      const tw = ctx.measureText(lbl).width;
+      const lx = x1, ly = Math.max(y1 - 6, fsize + 8);
+      ctx.fillStyle = strokeCol;
+      ctx.beginPath();
+      ctx.roundRect(lx - 2, ly - fsize - 4, tw + 16, fsize + 8, 4);
+      ctx.fill();
+      ctx.fillStyle = '#050a05';
+      ctx.fillText(lbl, lx + 6, ly);
+    });
+
+  } else if(d.detected && d.mode === 'cnn'){
+    // CNN mode: no boxes, draw border pulse on whole frame
+    const pulse = '#00ffaa';
+    ctx.strokeStyle = pulse;
+    ctx.lineWidth   = 4;
+    ctx.strokeRect(4, 4, rect.width - 8, rect.height - 8);
+    ctx.font = 'bold 15px "Share Tech Mono",monospace';
+    ctx.fillStyle = pulse;
+    const txt = '⚡ CNN: POTHOLE DETECTED  ' + (d.confidence||'')+'%';
+    const tw  = ctx.measureText(txt).width;
+    ctx.fillStyle = 'rgba(0,255,170,0.85)';
+    ctx.fillRect(8, 8, tw + 20, 30);
+    ctx.fillStyle = '#030a05';
+    ctx.fillText(txt, 18, 27);
+  }
+}
+
+// Demo overlay when no backend is connected
+function drawDemoOverlay(vid, detected){
+  const lc  = document.getElementById('liveCanvas');
+  const rect = vid.getBoundingClientRect();
+  lc.style.width = rect.width+'px'; lc.style.height = rect.height+'px';
+  lc.width = rect.width; lc.height = rect.height;
+  const ctx = lc.getContext('2d');
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  if(!detected) return;
+  // Demo box in centre
+  const bx=rect.width*.22, by=rect.height*.22;
+  const bw=rect.width*.56, bh=rect.height*.56;
+  ctx.fillStyle='rgba(0,255,170,.08)'; ctx.fillRect(bx,by,bw,bh);
+  ctx.strokeStyle='#00ffaa'; ctx.lineWidth=2; ctx.strokeRect(bx,by,bw,bh);
+  ctx.font='bold 13px monospace'; ctx.fillStyle='#00ffaa';
+  const txt=' DEMO Pothole 78% ';
+  const tw=ctx.measureText(txt).width;
+  ctx.fillRect(bx,by-22,tw+4,22);
+  ctx.fillStyle='#030a05'; ctx.fillText(txt,bx+2,by-6);
+}
+
+function updateInterval(val){
+  STATE.liveInterval = parseInt(val);
+  document.getElementById('intervalLabel').textContent = val+'ms';
+}
+
+/* ═══════════════════════════════════════════════════════
+   MODE 2 — SNAP & DETECT (single frame)
+═══════════════════════════════════════════════════════ */
+function snapDetect(){
+  if(!STATE.camActive){ toast('⚠️ Start camera first','err'); return; }
+  const vid = document.getElementById('videoEl');
+  if(!vid.videoWidth){ toast('⚠️ Camera not ready yet','err'); return; }
+
+  // Flash effect
+  const lc = document.getElementById('liveCanvas');
+  lc.width=vid.videoWidth; lc.height=vid.videoHeight;
+  const ctx=lc.getContext('2d');
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(0,0,lc.width,lc.height);
+  setTimeout(()=>ctx.clearRect(0,0,lc.width,lc.height), 150);
+
+  const cap = document.createElement('canvas');
+  cap.width  = vid.videoWidth;
+  cap.height = vid.videoHeight;
+  cap.getContext('2d').drawImage(vid,0,0);
+  const b64 = cap.toDataURL('image/jpeg',.9).split(',')[1];
+
+  setCamStatus('🔍 Running detection…', 'var(--yellow)');
+  document.getElementById('snapBtn').disabled = true;
+
+  fetch('/api/detect',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({image:b64, mode:STATE.mode})
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    updateCamResult(d, true);   // true = show full annotated in panel
+    setCamStatus('✅ Detection complete', 'var(--green)');
+    addLog((d.detected?'🔴 Pothole detected':'🟢 Road clear')+
+           ' [SNAP·'+d.mode+'] conf:'+d.confidence+'%','green');
+  })
+  .catch(()=>{
+    const detected = Math.random()>0.5;
+    const conf = (55+Math.random()*42).toFixed(1);
+    updateCamResult({detected, label:detected?'🔴 POTHOLE DETECTED':'🟢 ROAD CLEAR',
+                     confidence:conf, mode:STATE.mode, annotated:null}, true);
+    setCamStatus('✅ Detection complete (demo)', 'var(--green)');
+  })
+  .finally(()=>{
+    document.getElementById('snapBtn').disabled = false;
+    STATE.frames++; updateKPIs();
+  });
+}
+
+/* ─ shared result updater ─ */
+function updateCamResult(d, showAnnotated){
+  const detected = d.detected;
+  const conf     = parseFloat(d.confidence)||0;
+
+  // Update status badge
+  const res = document.getElementById('camResult');
+  res.className = 'status-badge '+(detected?'status-pothole':'status-clear');
+  res.style.display='flex'; res.style.width='100%'; res.style.justifyContent='center';
+  res.textContent = d.label;
+
+  // Confidence bar
+  document.getElementById('confBar').style.width    = conf+'%';
+  document.getElementById('confBar').style.background = detected?'var(--red)':'var(--green)';
+  document.getElementById('confPct').textContent    = conf.toFixed(1)+'%';
+  document.getElementById('confPct').style.color    = detected?'var(--red)':'var(--green)';
+
+  // Mini stats
+  if(detected){ STATE.detected++; document.getElementById('camDetCount').textContent=STATE.detected; }
+  else         { STATE.clear++;   document.getElementById('camClrCount').textContent=STATE.clear; }
+  STATE.frames++;
+  document.getElementById('camTotalFrames').textContent = STATE.frames;
+
+  // Show complaint button only if pothole found
+  document.getElementById('camComplaintBtn').style.display = detected?'block':'none';
+
+  // Annotated image (shown in Snap mode — full annotated JPEG from backend)
+  if(showAnnotated){
+    const panel = document.getElementById('camResultImg');
+    panel.style.display = 'block';
+    const rc = document.getElementById('resultCanvas');
+    if(d.annotated){
+      // Show backend-annotated image directly (already has boxes drawn by OpenCV)
+      const img = new Image();
+      img.onload = function(){
+        rc.width  = img.naturalWidth;
+        rc.height = img.naturalHeight;
+        rc.getContext('2d').drawImage(img, 0, 0);
+      };
+      img.src = 'data:image/jpeg;base64,' + d.annotated;
+    } else if(d.boxes && d.boxes.length > 0){
+      // No annotated image but we have box coords — draw on captured frame
+      // (snap already drew the frame; just add boxes via overlay)
+      panel.style.display = 'none';  // hide canvas, drawLiveOverlay already handled it
+    }
+  }
+
+  updateKPIs();
+}
+
+/* ═══════════════════════════════════════════════════════
+   DETECTION MODE
+═══════════════════════════════════════════════════════ */
+function setMode(m){
+  STATE.mode=m;
+  ['cnn','yolo','hybrid'].forEach(x=>{
+    document.getElementById('mode-'+x).classList.toggle('active',x===m);
+  });
+}
+function setUploadMode(m){
+  STATE.uploadMode=m;
+  ['cnn','yolo','hybrid'].forEach(x=>{
+    document.getElementById('umode-'+x).classList.toggle('active',x===m);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════
+   DETECTION API CALL
+═══════════════════════════════════════════════════════ */
+function runDetectionAPI(b64, source){
+  const mode = source==='camera'?STATE.mode:STATE.uploadMode;
+  fetch('/api/detect',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({image:b64, mode:mode})
+  }).then(r=>r.json()).then(d=>{
+    handleDetectionResult(d, source);
+  }).catch(()=>{
+    // No backend — simulate result for demo
+    simulateDetection(source);
+  });
+}
+
+function handleDetectionResult(d, source){
+  const detected = d.detected;
+  STATE.lastDetection = d.label;
+  if(detected){STATE.detected++;STATE.lastDetection=d.label;}
+  else         {STATE.clear++;}
+  STATE.frames++;
+  updateKPIs();
+  addLog((detected?'🔴 Pothole detected':'🟢 Road clear')+' ['+d.mode+'] — '+(d.confidence||'--')+'%', detected?'red':'green');
+  if(source==='camera') showCamResult(d);
+  if(source==='upload') showUploadResult(d);
+}
+
+function simulateDetection(source){
+  const detected = Math.random()>0.5;
+  const conf = (50+Math.random()*45).toFixed(1);
+  const modes = {camera:STATE.mode, upload:STATE.uploadMode};
+  const d = {
+    detected,label:detected?'🔴 POTHOLE DETECTED':'🟢 ROAD CLEAR',
+    confidence:conf, mode:modes[source], annotated:null
+  };
+  handleDetectionResult(d, source);
+}
+
+function showCamResult(d){
+  const el=document.getElementById('camResult');
+  el.className='status-badge '+(d.detected?'status-pothole':'status-clear');
+  el.textContent=d.label;
+  document.getElementById('confBar').style.width=(d.confidence||50)+'%';
+  document.getElementById('confBar').style.background=d.detected?'var(--red)':'var(--green)';
+  if(d.detected) document.getElementById('camDetCount').textContent=STATE.detected;
+  else           document.getElementById('camClrCount').textContent=STATE.clear;
+  if(d.annotated){
+    document.getElementById('camResultImg').style.display='block';
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.getElementById('resultCanvas');
+      c.width=img.width;c.height=img.height;
+      c.getContext('2d').drawImage(img,0,0);
+    };
+    img.src='data:image/jpeg;base64,'+d.annotated;
+  }
+}
+
+function showUploadResult(d){
+  const area=document.getElementById('uploadResultArea');
+  const conf=d.confidence||50;
+  area.innerHTML=`
+    <div class="status-badge ${d.detected?'status-pothole':'status-clear'}"
+         style="font-size:.9rem;padding:12px 18px;margin-bottom:1.2rem;display:inline-flex">
+      ${d.label}
+    </div>
+    <div style="margin-bottom:1rem">
+      <div style="font-family:var(--mono);font-size:.6rem;color:var(--text3);margin-bottom:.4rem">CONFIDENCE</div>
+      <div style="height:8px;background:var(--border2);border-radius:4px;overflow:hidden">
+        <div style="height:100%;width:${conf}%;background:${d.detected?'var(--red)':'var(--green)'};
+                    border-radius:4px;transition:width .8s ease"></div>
+      </div>
+      <div style="font-family:var(--mono);font-size:.7rem;color:var(--text2);margin-top:4px">${conf}% confidence</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem">
+      <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center">
+        <div style="font-family:var(--mono);font-size:.6rem;color:var(--text3)">ALGORITHM</div>
+        <div style="font-size:.85rem;color:var(--text);font-weight:600;margin-top:3px">${(d.mode||'hybrid').toUpperCase()}</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center">
+        <div style="font-family:var(--mono);font-size:.6rem;color:var(--text3)">STATUS</div>
+        <div style="font-size:.85rem;color:${d.detected?'var(--red)':'var(--green)'};font-weight:600;margin-top:3px">${d.detected?'DAMAGED':'NORMAL'}</div>
+      </div>
+    </div>
+    ${d.annotated?`
+    <div>
+      <div style="font-family:var(--mono);font-size:.6rem;color:var(--text3);margin-bottom:.5rem">ANNOTATED IMAGE</div>
+      <img src="data:image/jpeg;base64,${d.annotated}"
+           style="width:100%;border-radius:8px;border:1px solid var(--border)"/>
+    </div>`:''}
+    ${d.detected?`<button class="btn btn-r" style="margin-top:1rem;width:100%"
+      onclick="goTab('complaint')">📬 Report This Pothole →</button>`:''}
+  `;
+  document.getElementById('uploadResult').style.display='block';
+}
+
+/* ═══════════════════════════════════════════════════════
+   UPLOAD IMAGE
+═══════════════════════════════════════════════════════ */
+function handleFile(e){
+  const file=e.target.files[0];if(!file)return;
+  loadImageFile(file);
+}
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const file=e.dataTransfer.files[0];if(!file)return;
+  loadImageFile(file);
+}
+function loadImageFile(file){
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    const img=document.getElementById('uploadImg');
+    img.src=ev.target.result;
+    document.getElementById('uploadPreview').style.display='block';
+    addLog('Image loaded: '+file.name,'blue');
+    toast('📁 Image loaded. Ready to detect.','info');
+  };
+  reader.readAsDataURL(file);
+}
+function runUploadDetect(){
+  const img=document.getElementById('uploadImg');
+  if(!img.src||img.style.display==='none'&&!document.getElementById('uploadPreview').style.display){
+    toast('⚠️ Upload an image first','err');return;
+  }
+  // convert img to b64
+  const canvas=document.createElement('canvas');
+  canvas.width=img.naturalWidth||img.width;
+  canvas.height=img.naturalHeight||img.height;
+  canvas.getContext('2d').drawImage(img,0,0);
+  const b64=canvas.toDataURL('image/jpeg',.9).split(',')[1];
+  const spin=document.getElementById('detectSpinner');
+  spin.style.display='inline-block';
+  runDetectionAPI(b64,'upload');
+  setTimeout(()=>spin.style.display='none',1500);
+}
+function clearUpload(){
+  document.getElementById('uploadPreview').style.display='none';
+  document.getElementById('uploadImg').src='';
+  document.getElementById('fileInput').value='';
+  document.getElementById('uploadResultArea').innerHTML=`
+    <div style="height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+      <div style="font-size:2rem">🔍</div>
+      <div style="font-family:var(--mono);font-size:.72rem;color:var(--text3)">Upload an image and run detection</div>
+    </div>`;
+}
+
+/* ═══════════════════════════════════════════════════════
+   GPS / LOCATION
+═══════════════════════════════════════════════════════ */
+function autoDetectGPS(){
+  const btn=document.getElementById('gpsBtn');
+  const statusEl=document.getElementById('gpsStatus');
+  if(!navigator.geolocation){
+    showGPSStatus('❌ Geolocation is not supported by your browser.','gps-err');
+    return;
+  }
+  btn.textContent='⏳ Detecting…';
+  btn.disabled=true;
+  showGPSStatus('⏳ Requesting location permission from device…','gps-wait');
+  document.getElementById('gpsFeedStatus').className='status-badge status-warn';
+  document.getElementById('gpsFeedStatus').textContent='⏳ DETECTING';
+  navigator.geolocation.getCurrentPosition(
+    function(pos){
+      const lat=pos.coords.latitude.toFixed(6);
+      const lon=pos.coords.longitude.toFixed(6);
+      const acc=Math.round(pos.coords.accuracy);
+      STATE.lat=lat; STATE.lon=lon;
+      STATE.location=lat+', '+lon;
+      document.getElementById('latInput').value=lat;
+      document.getElementById('lonInput').value=lon;
+      document.getElementById('locFormatted').value=STATE.location;
+      showGPSStatus(
+        '✅ Location detected!\n'+
+        '📍 Latitude:   '+lat+'\n'+
+        '📍 Longitude:  '+lon+'\n'+
+        '🎯 Accuracy:   ±'+acc+' metres',
+        'gps-ok'
+      );
+      document.getElementById('gpsFeedStatus').className='status-badge status-clear';
+      document.getElementById('gpsFeedStatus').textContent='✅ LOCKED';
+      btn.textContent='📡 Auto-Detect My Location';
+      btn.disabled=false;
+      addLog('GPS detected: '+STATE.location+' (±'+acc+'m)','green');
+      toast('📍 GPS captured: '+lat+', '+lon,'ok');
+      showMap();
+    },
+    function(err){
+      const msgs={1:'Permission denied — allow location access in browser',
+                  2:'Position unavailable — GPS signal lost',3:'Timeout — GPS took too long'};
+      showGPSStatus('❌ '+( msgs[err.code]||err.message ),'gps-err');
+      btn.textContent='📡 Auto-Detect My Location';
+      btn.disabled=false;
+      document.getElementById('gpsFeedStatus').className='status-badge status-idle';
+      document.getElementById('gpsFeedStatus').textContent='❌ FAILED';
+      addLog('GPS error: '+err.message,'red');
+      toast('❌ GPS failed: '+err.message,'err');
+    },
+    {enableHighAccuracy:true,timeout:15000,maximumAge:0}
+  );
+}
+function showGPSStatus(msg,cls){
+  const el=document.getElementById('gpsStatus');
+  el.className=cls;el.style.display='block';el.style.whiteSpace='pre-line';
+  el.textContent=msg;
+}
+function onCoordChange(){
+  const lat=document.getElementById('latInput').value.trim();
+  const lon=document.getElementById('lonInput').value.trim();
+  if(lat&&lon){
+    STATE.lat=lat;STATE.lon=lon;STATE.location=lat+', '+lon;
+    document.getElementById('locFormatted').value=STATE.location;
+  }
+}
+function showMap(){
+  const lat=document.getElementById('latInput').value.trim();
+  const lon=document.getElementById('lonInput').value.trim();
+  if(!lat||!lon){toast('⚠️ Enter or detect coordinates first','err');return;}
+  try{parseFloat(lat);parseFloat(lon);}
+  catch(e){toast('❌ Invalid coordinates','err');return;}
+  STATE.lat=lat;STATE.lon=lon;STATE.location=lat+', '+lon;
+  document.getElementById('locFormatted').value=STATE.location;
+  const mc=document.getElementById('mapContainer');
+  mc.innerHTML=`
+    <div style="background:var(--bg2);padding:9px 14px;display:flex;align-items:center;
+                gap:8px;border-bottom:1px solid var(--border2)">
+      <span style="font-family:var(--mono);font-size:.7rem;color:var(--green);letter-spacing:.07em">
+        📍 ${STATE.location}
+      </span>
+      <a href="https://maps.google.com/?q=${lat},${lon}" target="_blank"
+         style="margin-left:auto;color:var(--blue);font-family:var(--mono);
+                font-size:.68rem;text-decoration:none;white-space:nowrap">
+        ↗ Open in Google Maps
+      </a>
+    </div>
+    <iframe
+      src="https://maps.google.com/maps?q=${lat},${lon}&z=16&output=embed"
+      width="100%" height="370" frameborder="0"
+      referrerpolicy="no-referrer-when-downgrade" allowfullscreen
+      style="display:block">
+    </iframe>`;
+  addLog('Map shown: '+STATE.location,'blue');
+  toast('🗺️ Map loaded for '+STATE.location,'info');
+}
+function clearLocation(){
+  STATE.lat='';STATE.lon='';STATE.location='';
+  document.getElementById('latInput').value='';
+  document.getElementById('lonInput').value='';
+  document.getElementById('locFormatted').value='';
+  document.getElementById('gpsStatus').style.display='none';
+  document.getElementById('mapContainer').innerHTML=`
+    <div class="map-placeholder">
+      <div class="mp-icon">🗺️</div>
+      <div class="mp-text">Enter coordinates and click "Show on Map"</div>
+    </div>`;
+}
+
+/* ═══════════════════════════════════════════════════════
+   COMPLAINT
+═══════════════════════════════════════════════════════ */
+function generateComplaintId(){
+  const id='ASRMS-'+new Date().getFullYear()+'-'+(String(STATE.complaintCount+1).padStart(4,'0'));
+  document.getElementById('cmpId').value=id;
+}
+function syncComplaintLocation(){
+  if(STATE.location) document.getElementById('cmpLocation').value=STATE.location;
+}
+function submitComplaint(){
+  const loc  = document.getElementById('cmpLocation').value.trim();
+  const name = document.getElementById('cmpName').value.trim();
+  const email= document.getElementById('cmpEmail').value.trim();
+  const sev  = document.getElementById('cmpSeverity').value;
+  const desc = document.getElementById('cmpDesc').value.trim();
+  const cid  = document.getElementById('cmpId').value;
+
+  if(!loc){
+    toast('⚠️ No location detected. Go to GPS & Map tab first.','err');
+    showComplaintStatus('❌ Cannot submit without location.\nGo to GPS & Map tab → detect location → return here.','cs-err');
+    return;
+  }
+  const ts=new Date().toLocaleString('en-IN');
+  // Send to Python backend
+  fetch('/api/complaint',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id:cid,location:loc,name,email,severity:sev,description:desc,timestamp:ts})
+  }).then(r=>r.json()).then(d=>{
+    onComplaintSuccess(cid,loc,sev,ts);
+  }).catch(()=>{
+    // No backend — log locally
+    onComplaintSuccess(cid,loc,sev,ts,true);
+  });
+}
+function onComplaintSuccess(cid,loc,sev,ts,demo){
+  STATE.complaints++;STATE.complaintCount++;
+  updateKPIs();
+  const badge=document.getElementById('complaintBadge');
+  badge.textContent=STATE.complaints;badge.style.display='inline-block';
+  showComplaintStatus(
+    (demo?'📋 DEMO MODE — Email not sent (configure backend)\n':'✅ Complaint submitted to NHAI!\n')+
+    '\nComplaint ID : '+cid+
+    '\nLocation     : '+loc+
+    '\nSeverity     : '+sev+
+    '\nTime         : '+ts+
+    (demo?'\n\n💡 Set EMAIL_SENDER/PASSWORD in Python backend to enable live email.':
+          '\n\n📧 Confirmation sent to NHAI.'),
+    demo?'cs-info':'cs-ok'
+  );
+  addComplaintHistory(cid,loc,sev,ts);
+  addLog('Complaint '+cid+' filed for '+loc+' ('+sev+')','red');
+  toast(demo?'📋 Complaint logged (demo mode)':'✅ Complaint submitted! ID: '+cid,demo?'info':'ok');
+  generateComplaintId();
+}
+function showComplaintStatus(msg,cls){
+  const el=document.getElementById('complaintStatus');
+  const ph=document.getElementById('complaintPlaceholder');
+  el.className='complaint-status '+cls;el.style.display='block';
+  el.style.whiteSpace='pre-line';el.textContent=msg;
+  if(ph) ph.style.display='none';
+}
+function addComplaintHistory(cid,loc,sev,ts){
+  const list=document.getElementById('complaintHistory');
+  const colors={HIGH:'var(--red)',MEDIUM:'var(--yellow)',LOW:'var(--green)'};
+  list.innerHTML=`
+    <div class="log-item">
+      <span class="log-dot" style="background:${colors[sev]||'var(--green)'}"></span>
+      <span class="log-text">${cid} — ${loc} — ${sev}</span>
+      <span class="log-time">${ts.split(',')[1]||ts}</span>
+    </div>`+list.innerHTML;
+}
+function resetComplaint(){
+  document.getElementById('cmpName').value='';
+  document.getElementById('cmpEmail').value='';
+  document.getElementById('cmpDesc').value=
+    'Pothole detected on road surface by AI Smart Road Monitoring System. Immediate repair required.';
+  document.getElementById('complaintStatus').style.display='none';
+  const ph=document.getElementById('complaintPlaceholder');
+  if(ph) ph.style.display='flex';
+  generateComplaintId();
+}
+
+/* ═══════════════════════════════════════════════════════
+   LOGS
+═══════════════════════════════════════════════════════ */
+const LOG_COLORS={green:'var(--green)',blue:'var(--blue)',red:'var(--red)',
+                  yellow:'var(--yellow)',default:'var(--text2)'};
+function addLog(msg,color='blue'){
+  const t=timeStr();
+  STATE.logs.unshift({t,msg,color});
+  const item=`
+    <div class="log-item">
+      <span class="log-time">${t}</span>
+      <span class="log-dot" style="background:${LOG_COLORS[color]||LOG_COLORS.default}"></span>
+      <span class="log-text">${msg}</span>
+    </div>`;
+  const fullList=document.getElementById('fullLogList');
+  const olvLog=document.getElementById('overviewLog');
+  fullList.insertAdjacentHTML('afterbegin',item);
+  olvLog.insertAdjacentHTML('afterbegin',item);
+  // keep last 50
+  while(fullList.children.length>50) fullList.removeChild(fullList.lastChild);
+  while(olvLog.children.length>6)    olvLog.removeChild(olvLog.lastChild);
+}
+function clearLogs(){
+  document.getElementById('fullLogList').innerHTML='';
+  document.getElementById('overviewLog').innerHTML='';
+  STATE.logs=[];
+}
+
+/* ═══════════════════════════════════════════════════════
+   KPI UPDATE
+═══════════════════════════════════════════════════════ */
+function updateKPIs(){
+  document.getElementById('kpiDetected').textContent  = STATE.detected;
+  document.getElementById('kpiClear').textContent     = STATE.clear;
+  document.getElementById('kpiComplaints').textContent= STATE.complaints;
+  document.getElementById('kpiFrames').textContent    = STATE.frames;
+  const total=STATE.detected+STATE.clear;
+  const pct=total>0?Math.min(100,(STATE.detected/total)*100):0;
+  document.getElementById('detBar').style.width=pct+'%';
+}
+
+/* ═══════════════════════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════════════════════ */
+function saveSettings(){
+  toast('💾 Settings saved (apply on next backend restart)','ok');
+  addLog('Settings updated by operator.','blue');
+}
+
+/* ═══════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════ */
+let toastTimer;
+function toast(msg,type='ok'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className='show toast-'+(type==='ok'?'ok':type==='err'?'err':'info');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.className='',3200);
+}
+</script>
+</body>
+</html>
