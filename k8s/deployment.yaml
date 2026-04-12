@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-road-monitoring
+  labels:
+    app: ai-road-monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-road-monitoring
+  template:
+    metadata:
+      labels:
+        app: ai-road-monitoring
+    spec:
+      containers:
+      - name: ai-road-monitoring
+        image: ai-road-monitoring:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8000
+        env:
+        - name: PORT
+          value: "8000"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "2000m"
+        readinessProbe:
+          httpGet:
+            path: /api/status
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /api/status
+            port: 8000
+          initialDelaySeconds: 60
+          periodSeconds: 30

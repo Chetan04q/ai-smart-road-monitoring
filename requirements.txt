@@ -1,7 +1,6 @@
-gradio
-tensorflow
-pandas
+fastapi
+uvicorn
+python-multipart
+opencv-python-headless
 numpy
-opencv-python
-ultralytics 
-langchain
+prometheus-client

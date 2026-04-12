@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-road-config
+data:
+  CNN_THRESHOLD: "0.35"
+  PORT: "8000"
