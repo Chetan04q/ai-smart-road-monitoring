@@ -7,10 +7,13 @@
 ╚══════════════════════════════════════════════════════════════════╝
 """
 
-import os, base64, datetime, smtplib
+import os, base64, datetime, smtplib, time
 from pathlib import Path
 import numpy as np
 import cv2
+
+# ── Prometheus ────────────────────────────────────────────────────
+from prometheus_client import Counter, Histogram, Gauge, make_asgi_app
 
 # ── FastAPI ───────────────────────────────────────────────────────
 from fastapi import FastAPI, HTTPException
@@ -41,22 +44,17 @@ except ImportError:
     EMAIL_AVAILABLE = False
 
 # ══════════════════════════════════════════════════════════════════
-#  CONFIG  ← edit these paths to match your setup
+#  CONFIG
 # ══════════════════════════════════════════════════════════════════
 YOLO_WEIGHTS  = "runs/detect/train12/weights/best.pt"
 CNN_WEIGHTS   = "pothole_model.h5"
 CNN_H, CNN_W  = 128, 128
-
-# FIXED: Lowered from 0.6 → 0.35 so small YOLO crops are not missed.
-# Test showed crops with values 0.41, 0.40, 0.48 were being wrongly
-# classified as NORMAL at 0.6 threshold. 0.35 catches them correctly.
 CNN_THRESHOLD = 0.35
 
 EMAIL_SENDER   = "choprachetan47@gmail.com"
-EMAIL_PASSWORD = "bzpk niez sdiz bayi"
+EMAIL_PASSWORD = "your_app_password_here"
 EMAIL_RECEIVER = "choprachetan940@gmail.com"
 
-# dashboard.html must be in the same folder as this file
 DASHBOARD_HTML = Path(__file__).parent / "dashboard.html"
 
 # ══════════════════════════════════════════════════════════════════
@@ -86,9 +84,44 @@ if TF_AVAILABLE and os.path.exists(CNN_WEIGHTS):
 # ══════════════════════════════════════════════════════════════════
 app = FastAPI(title="AI Road Monitoring API")
 
+# ── Prometheus Metrics ────────────────────────────────────────────
+pothole_detected_total = Counter(
+    'pothole_detected_total',
+    'Total number of potholes detected',
+    ['mode']
+)
+road_clear_total = Counter(
+    'road_clear_total',
+    'Total number of clear road detections',
+    ['mode']
+)
+detection_duration = Histogram(
+    'detection_duration_seconds',
+    'Time taken for each detection in seconds',
+    ['mode']
+)
+complaints_total = Counter(
+    'complaints_total',
+    'Total number of complaints filed to NHAI'
+)
+active_detections = Gauge(
+    'active_detections',
+    'Number of currently running detections'
+)
+confidence_gauge = Gauge(
+    'last_detection_confidence',
+    'Confidence of the last detection',
+    ['mode']
+)
+
+# Mount /metrics endpoint for Prometheus scraping
+metrics_app = make_asgi_app()
+app.mount("/metrics", metrics_app)
+
+# ── Pydantic models ───────────────────────────────────────────────
 class DetectRequest(BaseModel):
-    image: str   # base64 JPEG
-    mode:  str   # 'cnn' | 'yolo' | 'hybrid'
+    image: str
+    mode:  str
 
 class ComplaintRequest(BaseModel):
     id:          str
@@ -104,49 +137,32 @@ class ComplaintRequest(BaseModel):
 #  HELPERS
 # ══════════════════════════════════════════════════════════════════
 
-# FIX 1 — Correct BGR color constants
-COLOR_GREEN  = (0, 255,   0)   # pure green  — CNN confirmed pothole
-COLOR_ORANGE = (0, 165, 255)   # orange      — YOLO only / CNN rejected
+COLOR_GREEN  = (0, 255,   0)
+COLOR_ORANGE = (0, 165, 255)
 
 
 def _draw_box(frame, x1, y1, x2, y2, label="Pothole", confirmed=True):
-    """
-    Draw bounding box + label pill on frame.
-    confirmed=True  → green box  (CNN confirmed)
-    confirmed=False → orange box (YOLO detected, CNN rejected)
-    """
     h, w = frame.shape[:2]
-
-    # Clamp all coords to frame bounds
     x1 = max(0, min(x1, w - 1))
     y1 = max(0, min(y1, h - 1))
     x2 = max(0, min(x2, w - 1))
     y2 = max(0, min(y2, h - 1))
-
     color = COLOR_GREEN if confirmed else COLOR_ORANGE
-
-    # Outer glow border
     cv2.rectangle(frame, (x1 - 2, y1 - 2), (x2 + 2, y2 + 2), color, 1)
-    # Main thick box
     cv2.rectangle(frame, (x1, y1), (x2, y2), color, 3)
-
-    # Label pill — place above box, or inside if too close to top
     txt = " " + label + " "
     font, fs, thick = cv2.FONT_HERSHEY_SIMPLEX, 0.65, 2
     (tw, th), _ = cv2.getTextSize(txt, font, fs, thick)
     pad = 6
-
     if y1 - th - pad * 2 >= 0:
         lbl_y1, lbl_y2, txt_y = y1 - th - pad * 2, y1, y1 - pad
     else:
         lbl_y1, lbl_y2, txt_y = y1, y1 + th + pad * 2, y1 + th + pad
-
     cv2.rectangle(frame, (x1, lbl_y1), (x1 + tw, lbl_y2), color, -1)
     cv2.putText(frame, txt, (x1, txt_y), font, fs, (0, 0, 0), thick)
 
 
 def _draw_cnn_overlay(frame, detected: bool, confidence: float):
-    """CNN mode has no boxes — draw a full-frame border + status banner."""
     h, w = frame.shape[:2]
     color = COLOR_GREEN if detected else (80, 200, 80)
     cv2.rectangle(frame, (4, 4), (w - 4, h - 4), color, 4)
@@ -158,7 +174,6 @@ def _draw_cnn_overlay(frame, detected: bool, confidence: float):
 
 
 def _frame_to_b64(frame) -> str:
-    """Convert BGR OpenCV frame to base64 JPEG string."""
     _, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 88])
     return base64.b64encode(buf).decode("utf-8")
 
@@ -190,16 +205,14 @@ async def api_status():
 @app.post("/api/detect")
 async def api_detect(req: DetectRequest):
     """
-    Detect potholes and return:
-      detected   : bool
-      label      : str
-      confidence : float (0-100)
-      mode       : str
-      annotated  : base64 JPEG with OpenCV boxes already drawn
-      boxes      : list of {x1,y1,x2,y2,conf,label}
-                   label contains 'Unconfirmed' → frontend draws orange
+    Detect potholes and return annotated image + bounding boxes.
+    Also records Prometheus metrics for Grafana dashboards.
     """
-    # Decode image
+    # ── Start timing and increment active counter ─────────────────
+    start_time = time.time()
+    active_detections.inc()
+
+    # ── Decode image ──────────────────────────────────────────────
     try:
         img_bytes = base64.b64decode(req.image)
         arr       = np.frombuffer(img_bytes, dtype=np.uint8)
@@ -207,6 +220,7 @@ async def api_detect(req: DetectRequest):
         if frame is None:
             raise ValueError("imdecode returned None")
     except Exception as e:
+        active_detections.dec()
         raise HTTPException(400, f"Bad image data: {e}")
 
     mode = (req.mode or "hybrid").lower()
@@ -226,6 +240,17 @@ async def api_detect(req: DetectRequest):
             _draw_box(demo_frame, bx1, by1, bx2, by2, lbl, confirmed=True)
             demo_boxes = [{"x1": bx1, "y1": by1, "x2": bx2, "y2": by2,
                            "conf": conf, "label": lbl}]
+
+        # Record demo metrics
+        duration = time.time() - start_time
+        detection_duration.labels(mode=mode).observe(duration)
+        active_detections.dec()
+        if detected:
+            pothole_detected_total.labels(mode=mode).inc()
+            confidence_gauge.labels(mode=mode).set(conf)
+        else:
+            road_clear_total.labels(mode=mode).inc()
+
         return JSONResponse({
             "detected":   detected,
             "label":      "🔴 POTHOLE DETECTED" if detected else "🟢 ROAD CLEAR",
@@ -244,6 +269,7 @@ async def api_detect(req: DetectRequest):
     # ── CNN ONLY ─────────────────────────────────────────────────
     if mode == "cnn":
         if classifier_model is None:
+            active_detections.dec()
             raise HTTPException(503, "CNN model not loaded")
 
         resized  = cv2.resize(frame, (CNN_W, CNN_H)).astype("float32") / 255.0
@@ -253,11 +279,11 @@ async def api_detect(req: DetectRequest):
         detected = val > CNN_THRESHOLD
         conf     = round(val * 100, 1) if detected else round((1 - val) * 100, 1)
         _draw_cnn_overlay(annotated, detected, conf)
-        # CNN mode has no bounding boxes — frontend draws border pulse
 
     # ── YOLO ONLY ────────────────────────────────────────────────
     elif mode == "yolo":
         if yolo_model is None:
+            active_detections.dec()
             raise HTTPException(503, "YOLO model not loaded")
 
         results = yolo_model(frame)
@@ -271,15 +297,14 @@ async def api_detect(req: DetectRequest):
                 c_pct = round(c * 100, 1)
                 conf  = max(conf, c_pct)
                 lbl   = f"Pothole {c_pct}%"
-
-                # GREEN box — YOLO confirmed
                 _draw_box(annotated, x1, y1, x2, y2, lbl, confirmed=True)
                 boxes.append({"x1": x1, "y1": y1, "x2": x2, "y2": y2,
                                "conf": c_pct, "label": lbl})
 
-    # ── HYBRID (YOLO finds, CNN confirms each crop) ───────────────
+    # ── HYBRID ───────────────────────────────────────────────────
     else:
         if yolo_model is None or classifier_model is None:
+            active_detections.dec()
             raise HTTPException(503, "Both models required for Hybrid mode")
 
         results  = yolo_model(frame)
@@ -291,8 +316,6 @@ async def api_detect(req: DetectRequest):
             for box in r.boxes:
                 x1, y1, x2, y2 = map(int, box.xyxy[0])
                 yolo_conf = float(box.conf[0])
-
-                # Clamp crop coords
                 cx1 = max(0, x1)
                 cy1 = max(0, y1)
                 cx2 = min(w_f, x2)
@@ -300,14 +323,11 @@ async def api_detect(req: DetectRequest):
                 crop = frame[cy1:cy2, cx1:cx2]
                 if crop.size == 0:
                     continue
-
                 cr  = cv2.resize(crop, (CNN_W, CNN_H)).astype("float32") / 255.0
                 val = float(
                     classifier_model.predict(np.expand_dims(cr, 0), verbose=0)[0][0]
                 )
-
                 if val > CNN_THRESHOLD:
-                    # ✅ CNN CONFIRMED → GREEN BOX
                     c_pct    = round(val * 100, 1)
                     detected = True
                     conf     = max(conf, c_pct)
@@ -316,12 +336,22 @@ async def api_detect(req: DetectRequest):
                     boxes.append({"x1": x1, "y1": y1, "x2": x2, "y2": y2,
                                   "conf": c_pct, "label": lbl})
                 else:
-                    # ❌ CNN REJECTED → ORANGE BOX
                     y_pct = round(yolo_conf * 100, 1)
                     lbl   = f"Unconfirmed {y_pct}%"
                     _draw_box(annotated, x1, y1, x2, y2, lbl, confirmed=False)
                     boxes.append({"x1": x1, "y1": y1, "x2": x2, "y2": y2,
                                   "conf": y_pct, "label": lbl})
+
+    # ── Record Prometheus metrics ─────────────────────────────────
+    duration = time.time() - start_time
+    detection_duration.labels(mode=mode).observe(duration)
+    active_detections.dec()
+
+    if detected:
+        pothole_detected_total.labels(mode=mode).inc()
+        confidence_gauge.labels(mode=mode).set(conf)
+    else:
+        road_clear_total.labels(mode=mode).inc()
 
     label = "🔴 POTHOLE DETECTED" if detected else "🟢 ROAD CLEAR"
 
@@ -339,6 +369,9 @@ async def api_detect(req: DetectRequest):
 
 @app.post("/api/complaint")
 async def api_complaint(req: ComplaintRequest):
+    # Record complaint metric
+    complaints_total.inc()
+
     body = f"""
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ROAD DAMAGE COMPLAINT [{req.id}]
@@ -396,10 +429,8 @@ if __name__ == "__main__":
     try:
         import uvicorn
     except ImportError:
-        os.system(
-            "pip install fastapi uvicorn python-multipart -q"
-        )
+        os.system("pip install fastapi uvicorn python-multipart -q")
         import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")
-    
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port, log_level="warning")

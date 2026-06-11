@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: additional-scrape-configs
+  namespace: monitoring
+data:
+  prometheus-additional.yaml: |
+    - job_name: 'ai-road-monitoring'
+      static_configs:
+        - targets: ['ai-road-monitoring-service.default.svc.cluster.local:80']
+      metrics_path: /metrics
+      scrape_interval: 15s
